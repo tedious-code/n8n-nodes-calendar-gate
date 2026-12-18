@@ -1,0 +1,220 @@
+{
+  "name": "Calendar Gate - Allow Business Day vs Halt Holiday",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "cg-trigger",
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { jobId: 'JOB-101', day: 'Tuesday (Business Day)', timestamp: '2026-06-16T14:30:00Z' } }];"
+      },
+      "id": "cg-biz",
+      "name": "Business Day Job",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "stopOnMatch",
+        "onStopAction": "halt",
+        "matchMode": "any",
+        "timezone": "America/Chicago",
+        "referenceDateTime": "={{ $json.timestamp }}",
+        "rules": {
+          "ruleValues": [
+            {
+              "type": "holiday",
+              "patterns": "01-01-*, 12-25-*"
+            },
+            {
+              "type": "dayOfWeek",
+              "days": [
+                0,
+                6
+              ]
+            }
+          ]
+        }
+      },
+      "id": "cg-gate-allow",
+      "name": "Calendar Gate",
+      "type": "n8n-nodes-calendar-gate.calendarGate",
+      "typeVersion": 1,
+      "position": [
+        520,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "gateStatus",
+              "value": "allowed",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "cg-proceed",
+      "name": "Proceed to Billing",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        780,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { jobId: 'JOB-102', day: 'Christmas (12-25-*)', timestamp: '2026-12-25T14:30:00Z' } }];"
+      },
+      "id": "cg-hol",
+      "name": "Holiday Job",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "stopOnMatch",
+        "onStopAction": "halt",
+        "matchMode": "any",
+        "timezone": "America/Chicago",
+        "referenceDateTime": "={{ $json.timestamp }}",
+        "rules": {
+          "ruleValues": [
+            {
+              "type": "holiday",
+              "patterns": "01-01-*, 12-25-*"
+            },
+            {
+              "type": "dayOfWeek",
+              "days": [
+                0,
+                6
+              ]
+            }
+          ]
+        }
+      },
+      "id": "cg-gate-halt",
+      "name": "Calendar Gate (Holiday)",
+      "type": "n8n-nodes-calendar-gate.calendarGate",
+      "typeVersion": 1,
+      "position": [
+        520,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a2",
+              "name": "gateStatus",
+              "value": "allowed",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "cg-skipped",
+      "name": "Skipped on Holiday",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        780,
+        360
+      ]
+    }
+  ],
+  "connections": {
+    "When clicking Execute workflow": {
+      "main": [
+        [
+          {
+            "node": "Business Day Job",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Holiday Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Business Day Job": {
+      "main": [
+        [
+          {
+            "node": "Calendar Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar Gate": {
+      "main": [
+        [
+          {
+            "node": "Proceed to Billing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Holiday Job": {
+      "main": [
+        [
+          {
+            "node": "Calendar Gate (Holiday)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar Gate (Holiday)": {
+      "main": [
+        [
+          {
+            "node": "Skipped on Holiday",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
