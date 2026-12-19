@@ -4,7 +4,65 @@ This is an n8n community node that lets you stop or allow workflow execution bas
 
 [n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/reference/license/) workflow automation platform.
 
-[Installation](#installation) · [Operations](#operations) · [Compatibility](#compatibility) · [Usage](#usage) · [Resources](#resources)
+[Installation](#installation) · [Demo & Screenshots](#demo--screenshots) · [Operations](#operations) · [Example Input & Output](#example-input--output) · [Compatibility](#compatibility) · [Usage](#usage) · [Resources](#resources)
+
+## Demo & Screenshots
+
+- **Sample workflow:** [examples/sample-workflow-calendar-gate.json](examples/sample-workflow-calendar-gate.json)
+
+### Canvas Execution (Business Day Allowed vs. Holiday Halted)
+The top branch passes a regular Tuesday (`2026-06-16`) through to **Proceed to Billing**, while the bottom branch matches Christmas (`12-25-*`) and cleanly halts before **Skipped on Holiday** executes.
+
+![Canvas Execution](https://raw.githubusercontent.com/tedious-code/n8n-nodes-calendar-gate/main/screenshots/canvas-executed.png)
+
+### Node Configuration, Input & Output
+![Node Input and Output](https://raw.githubusercontent.com/tedious-code/n8n-nodes-calendar-gate/main/screenshots/node-input-output.png)
+
+## Example Input & Output
+
+With **Operation** = `Stop Workflow on Match`, **On Stop Action** = `Halt Branch (Return No Items)`, **Timezone** = `America/Chicago`, and rules for holidays (`01-01-*, 12-25-*`) + weekends (`Saturday`, `Sunday`):
+
+**Branch 1 — Business Day (Allowed)**
+
+Input:
+```json
+[
+  {
+    "jobId": "JOB-101",
+    "day": "Tuesday (Business Day)",
+    "timestamp": "2026-06-16T14:30:00Z"
+  }
+]
+```
+
+Output (item passes through unchanged):
+```json
+[
+  {
+    "jobId": "JOB-101",
+    "day": "Tuesday (Business Day)",
+    "timestamp": "2026-06-16T14:30:00Z"
+  }
+]
+```
+
+**Branch 2 — Public Holiday (Halted)**
+
+Input:
+```json
+[
+  {
+    "jobId": "JOB-102",
+    "day": "Christmas (12-25-*)",
+    "timestamp": "2026-12-25T14:30:00Z"
+  }
+]
+```
+
+Output (empty — downstream nodes do not execute):
+```json
+[]
+```
 
 ## Installation
 
